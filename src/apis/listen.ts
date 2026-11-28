@@ -2,6 +2,7 @@ import EventEmitter from "events";
 import WebSocket from "ws";
 import { type FriendEvent, initializeFriendEvent, type TFriendEvent } from "../models/FriendEvent.js";
 import { type GroupEvent, initializeGroupEvent, type TGroupEvent } from "../models/GroupEvent.js";
+import { type CallEvent, initializeCallEvent } from "../models/Call.js";
 import type { Message, TGroupMessage, TMessage, TReaction, Typing } from "../models/index.js";
 import { GroupMessage, UserMessage, Reaction, Undo, ThreadType, GroupTyping, UserTyping } from "../models/index.js";
 import { decodeEventData, getFriendEventType, getGroupEventType, hasOwn, logger, makeURL } from "../utils.js";
@@ -73,6 +74,7 @@ interface ListenerEvents {
     group_event: [data: GroupEvent];
     cipher_key: [key: string];
     sync_event: [event: SyncControlEvent];
+    call_event: [event: CallEvent];
 }
 
 export class Listener extends EventEmitter<ListenerEvents> {
@@ -192,6 +194,19 @@ export class Listener extends EventEmitter<ListenerEvents> {
             t: Date.now(),
         });
         logger(this.ctx).verbose(`Rotating endpoint to ${this.wsURL}`);
+    }
+
+    /**
+     * 28/11/2026
+     * Call signaling (incoming call, ringing, answer, hang up...) arrives as cmd 601 controls with
+     * `act_type: "voip"`, see models/Call.ts. Opt-in with `options.enableVoiceCall` (default false).
+     *
+     * @internal
+     */
+    public handleVoipControl(content: { act?: string; data?: unknown }) {
+        if (!this.ctx.options.enableVoiceCall) return false;
+        this.emit("call_event", initializeCallEvent(content));
+        return true;
     }
 
     public start({ retryOnClose = false }: { retryOnClose?: boolean } = {}) {
@@ -386,6 +401,8 @@ export class Listener extends EventEmitter<ListenerEvents> {
                                     : control.content.data;
 
                             this.emit("sync_event", { act: control.content.act, data: syncData ?? {} });
+                        } else if (control.content.act_type == "voip") {
+                            this.handleVoipControl(control.content);
                         }
                     }
                 }

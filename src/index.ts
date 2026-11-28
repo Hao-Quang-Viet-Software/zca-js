@@ -175,6 +175,27 @@ export type { VotePollResponse } from "./apis/votePoll.js";
 
 export type { CustomAPICallback, CustomAPIProps } from "./apis/custom.js";
 
+// Voice/video call signaling
+export type { RequestCallOptions, RequestCallResponse } from "./apis/requestCall.js";
+export type { SendCallRequestOptions, SendCallRequestResponse } from "./apis/sendCallRequest.js";
+export type { RingCallResponse } from "./apis/ringCall.js";
+export type { AnswerCallOptions, AnswerCallResponse } from "./apis/answerCall.js";
+export type { DeclineCallResponse } from "./apis/declineCall.js";
+export type { AckCallAnswerResponse } from "./apis/ackCallAnswer.js";
+export type { CancelCallResponse } from "./apis/cancelCall.js";
+export type { EndCallResponse } from "./apis/endCall.js";
+export type { VoiceCallResponse } from "./voiceCall.js";
+export {
+    CallAnswerStatus,
+    CallMediaType,
+    CallRequestType,
+    DEFAULT_VOICE_CALL_URL,
+    EMPTY_CALL_CODEC,
+    newCallId,
+    parseVoiceCallResponse,
+    voiceCallBaseURL,
+} from "./voiceCall.js";
+
 // Others (Types)
 export type { SyncControlEvent, WsResponse } from "./apis/listen.js";
 export type { SyncProtoAttach, SyncProtoMention, SyncProtoMeta, SyncProtoProperties, SyncProtoQuote } from "./sync/proto.js";

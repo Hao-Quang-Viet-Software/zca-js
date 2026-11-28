@@ -21,7 +21,8 @@
         "prettier": "prettier --write .",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
-        "prepare": "husky"
+        "prepare": "husky",
+        "test:offline": "node --test test/voiceCall.offline.mjs"
     },
     "repository": {
         "type": "git",

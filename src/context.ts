@@ -171,6 +171,15 @@ export type Options = {
     agent?: Agent;
 
     /**
+     * Enable voice/video call signaling: the listener emits `call_event` and the call APIs
+     * (`requestCall`, `ringCall`, `answerCall`, `declineCall`, `endCall`, ...) can be used.
+     * Signaling only; audio/video needs a separate media engine.
+     *
+     * @default false
+     */
+    enableVoiceCall?: boolean;
+
+    /**
      * Optional fetch implementation for polyfills in non-standard environments.
      * If using proxy, `node-fetch` is highly recommended.
      */
