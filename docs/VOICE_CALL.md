@@ -72,9 +72,24 @@ ZRTP relay over **UDP** (port 4200 for 1-1). An open-source engine exists:
 `call_event` data and the `requestCall` response. UDP does not go through an HTTP proxy; plan the
 network path (e.g. SOCKS5 UDP ASSOCIATE) before using it.
 
+## Group calls
+
+| API | Endpoint |
+|---|---|
+| `requestGroupCall(groupId, userIds, {callId?, groupName?, groupAvatar?, maxUsers?})` | `/api/voicecall/group/requestcall` (response: `hostCall`, session, servers) |
+| `sendGroupCallRequest(groupId, userIds, {callId, hostCall, session, server?, video?, ...})` | `/api/voicecall/group/request` (members ring) |
+| `ringGroupCall(callId, hostCall, session)` | `/api/voicecall/group/ringring` |
+| `answerGroupCall(groupId, callId, hostCall, {session, video?})` | `/api/voicecall/group/answer` (status 0) |
+| `declineGroupCall(groupId, callId, hostCall, {session, video?})` | `/api/voicecall/group/answer` (status 3) |
+| `cancelGroupCall(groupId, callId, hostCall, video?)` | `/api/voicecall/group/cancel` |
+| `endGroupCall(groupId, callId, hostCall, {video?, duration?})` | `/api/voicecall/group/endcall` |
+
+Nested `data` / `partners` are sent as JsonCpp-style JSON strings (sorted keys, trailing newline), like Zalo's clients.
+
 ## Not yet
 
-Group calls (`/api/voicecall/group/*`), hold, audio→video upgrade, screen share, call log upload.
+Group ping/broadcast/state/finish/join (needed only while media runs), hold, audio→video upgrade,
+screen share, call log upload. Media: see `docs/CALL_MEDIA_DESIGN.md`.
 
 ## Sources
 
