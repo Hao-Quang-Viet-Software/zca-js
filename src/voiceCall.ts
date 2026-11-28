@@ -49,26 +49,6 @@ export function voiceCallBaseURL(serviceMap: ZPWServiceMap | undefined): string 
     return DEFAULT_VOICE_CALL_URL;
 }
 
-/**
- * JSON the way Zalo's native clients send nested call data: keys sorted, trailing newline (JsonCpp style).
- */
-export function jsonCpp(value: unknown): string {
-    const sort = (x: unknown): unknown =>
-        Array.isArray(x)
-            ? x.map(sort)
-            : x && typeof x === "object"
-              ? Object.fromEntries(
-                    Object.keys(x as object)
-                        .sort()
-                        .map((k) => [k, sort((x as Record<string, unknown>)[k])]),
-                )
-              : x;
-    return JSON.stringify(sort(value)) + "\n";
-}
-
-/** Default and maximum number of people in a group call */
-export const GROUP_CALL_MAX_USERS = 8;
-
 /** Random call id in the range Zalo clients use (10 digits, fits in int32) */
 export function newCallId(): number {
     return 1000000000 + Math.floor(Math.random() * (0x7fffffff - 1000000000));

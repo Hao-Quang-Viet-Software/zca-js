@@ -184,13 +184,6 @@ export type { DeclineCallResponse } from "./apis/declineCall.js";
 export type { AckCallAnswerResponse } from "./apis/ackCallAnswer.js";
 export type { CancelCallResponse } from "./apis/cancelCall.js";
 export type { EndCallResponse } from "./apis/endCall.js";
-export type { RequestGroupCallOptions, RequestGroupCallResponse } from "./apis/requestGroupCall.js";
-export type { GroupCallServer, SendGroupCallRequestOptions, SendGroupCallRequestResponse } from "./apis/sendGroupCallRequest.js";
-export type { AnswerGroupCallOptions, AnswerGroupCallResponse } from "./apis/answerGroupCall.js";
-export type { DeclineGroupCallOptions, DeclineGroupCallResponse } from "./apis/declineGroupCall.js";
-export type { RingGroupCallResponse } from "./apis/ringGroupCall.js";
-export type { CancelGroupCallResponse } from "./apis/cancelGroupCall.js";
-export type { EndGroupCallOptions, EndGroupCallResponse } from "./apis/endGroupCall.js";
 export type { VoiceCallResponse } from "./voiceCall.js";
 export {
     CallAnswerStatus,
@@ -198,8 +191,6 @@ export {
     CallRequestType,
     DEFAULT_VOICE_CALL_URL,
     EMPTY_CALL_CODEC,
-    GROUP_CALL_MAX_USERS,
-    jsonCpp,
     newCallId,
     parseVoiceCallResponse,
     voiceCallBaseURL,

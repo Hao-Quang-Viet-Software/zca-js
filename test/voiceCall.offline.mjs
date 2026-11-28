@@ -13,7 +13,6 @@ import {
     parseVoiceCallResponse,
     voiceCallBaseURL,
     newCallId,
-    jsonCpp,
 } from "../dist/voiceCall.js";
 
 // 32-char base64 key, same format as zpw_enk
@@ -23,11 +22,7 @@ const SECRET = Buffer.from("0123456789abcdef").toString("base64");
 const fullServiceMap = (overrides) =>
     new Proxy(overrides, { get: (t, k) => (k in t ? t[k] : ["https://unused.invalid"]), has: () => true });
 
-function makeApi(
-    responder,
-    serviceMapOverrides = { voice_call: ["https://voicecall-wpa.chat.zalo.me"] },
-    enabled = true,
-) {
+function makeApi(responder, serviceMapOverrides = { voice_call: ["https://voicecall-wpa.chat.zalo.me"] }, enabled = true) {
     const serviceMap = fullServiceMap(serviceMapOverrides ?? { voice_call: ["https://voicecall-wpa.chat.zalo.me"] });
     const ctx = createContext();
     ctx.cookie = new CookieJar();
@@ -40,9 +35,7 @@ function makeApi(
         language: "vi",
         zpwServiceMap: serviceMap,
         settings: {
-            features: {
-                socket: { retries: {}, close_and_retry_codes: [], rotate_error_codes: [], ping_interval: 60000 },
-            },
+            features: { socket: { retries: {}, close_and_retry_codes: [], rotate_error_codes: [], ping_interval: 60000 } },
             keepalive: {},
         },
     });
@@ -51,9 +44,7 @@ function makeApi(
         const u = new URL(url);
         const params = JSON.parse(decodeAES(SECRET, u.searchParams.get("params")));
         calls.push({ url: u, method: options?.method, params });
-        const body = responder
-            ? responder(u, params)
-            : { error_code: 0, data: encodeAES(SECRET, JSON.stringify({ error_code: 0, data: {} })) };
+        const body = responder ? responder(u, params) : { error_code: 0, data: encodeAES(SECRET, JSON.stringify({ error_code: 0, data: {} })) };
         return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     };
     ctx.options.enableVoiceCall = enabled;
@@ -68,11 +59,7 @@ test("initializeCallEvent parses an incoming call (string data, big ids kept exa
         session: "S".repeat(40),
         rtpAddress: "1.2.3.4:4200",
         rtcpAddress: "1.2.3.4:4200",
-        params: JSON.stringify({
-            Dname: "Khách A",
-            avatar: "https://a/b.jpg",
-            extendData: JSON.stringify({ callType: 1, serverAddr: [{ rtp: "1.2.3.4:4200" }] }),
-        }),
+        params: JSON.stringify({ Dname: "Khách A", avatar: "https://a/b.jpg", extendData: JSON.stringify({ callType: 1, serverAddr: [{ rtp: "1.2.3.4:4200" }] }) }),
     });
     // raw JSON text: the 19-digit id is a bare number, as Zalo may send it
     const data = '{"callId":1234567890,"uidN":7166459301234567890,' + rest.slice(1);
@@ -100,10 +87,7 @@ test("initializeCallEvent tolerates object data, group acts and garbage", () => 
 });
 
 test("parseVoiceCallResponse: encrypted envelope, plain data, errors", () => {
-    const enc = encodeAES(
-        SECRET,
-        JSON.stringify({ error_code: 0, data: { sessId: "abc", servers: [{ rtpaddr: "x:4200" }] } }),
-    );
+    const enc = encodeAES(SECRET, JSON.stringify({ error_code: 0, data: { sessId: "abc", servers: [{ rtpaddr: "x:4200" }] } }));
     assert.deepEqual(parseVoiceCallResponse(SECRET, JSON.stringify({ error_code: 0, data: enc })), {
         sessId: "abc",
         servers: [{ rtpaddr: "x:4200" }],
@@ -135,13 +119,7 @@ test("requestCall sends GET requestcall with the right payload", async () => {
     assert.equal(method, "GET");
     assert.equal(url.origin + url.pathname, "https://voicecall-wpa.chat.zalo.me/api/voicecall/requestcall");
     assert.equal(url.searchParams.get("zpw_type"), "30");
-    assert.deepEqual(params, {
-        calleeId: "u-callee",
-        callId: 1111111111,
-        codec: "[]\n",
-        typeRequest: 3,
-        imei: "imei-test",
-    });
+    assert.deepEqual(params, { calleeId: "u-callee", callId: 1111111111, codec: "[]\n", typeRequest: 3, imei: "imei-test" });
     assert.equal(res.callId, 1111111111);
     assert.equal(res.sessId, "sess-1");
 });
@@ -149,13 +127,7 @@ test("requestCall sends GET requestcall with the right payload", async () => {
 test("incoming-call APIs: ringCall, answerCall, declineCall, endCall, cancelCall", async () => {
     const { api, calls } = makeApi();
     await api.ringCall("u-caller", 22);
-    await api.answerCall("u-caller", 22, {
-        session: "S",
-        rtpAddress: "r",
-        rtcpAddress: "rc",
-        codec: "[]\n",
-        extendData: "{}\n",
-    });
+    await api.answerCall("u-caller", 22, { session: "S", rtpAddress: "r", rtcpAddress: "rc", codec: "[]\n", extendData: "{}\n" });
     await api.declineCall("u-caller", 22, "S");
     await api.endCall("u-caller", 22);
     await api.cancelCall("u-caller", 22, true);
@@ -163,39 +135,15 @@ test("incoming-call APIs: ringCall, answerCall, declineCall, endCall, cancelCall
     await api.sendCallRequest("u-callee", { callId: 22, session: "S", rtpAddress: "r", rtcpAddress: "rc", codec: "c" });
 
     const byPath = Object.fromEntries(calls.map((c) => [c.url.pathname, c.params]));
-    assert.deepEqual(byPath["/api/voicecall/ringring"], {
-        callerId: "u-caller",
-        callId: 22,
-        status: 0,
-        imei: "imei-test",
-    });
+    assert.deepEqual(byPath["/api/voicecall/ringring"], { callerId: "u-caller", callId: 22, status: 0, imei: "imei-test" });
     assert.deepEqual(calls[1].params, {
-        callerId: "u-caller",
-        callId: 22,
-        status: 0,
-        codec: "[]\n",
-        rtcpAddress: "rc",
-        rtpAddress: "r",
-        session_id: "S",
-        extendData: "{}\n",
-        subCommand: 3,
+        callerId: "u-caller", callId: 22, status: 0, codec: "[]\n", rtcpAddress: "rc", rtpAddress: "r", session_id: "S", extendData: "{}\n", subCommand: 3,
     });
     assert.equal(calls[2].url.pathname, "/api/voicecall/answer");
     assert.equal(calls[2].params.status, 3);
     assert.deepEqual(byPath["/api/voicecall/endcall"], { uidTo: "u-caller", callId: 22, status: 3, imei: "imei-test" });
-    assert.deepEqual(byPath["/api/voicecall/cancel"], {
-        callerId: "u-caller",
-        callId: 22,
-        callType: 1,
-        status: 0,
-        imei: "imei-test",
-    });
-    assert.deepEqual(byPath["/api/voicecall/answerack"], {
-        calleeId: "u-callee",
-        callId: 22,
-        status: 0,
-        imei: "imei-test",
-    });
+    assert.deepEqual(byPath["/api/voicecall/cancel"], { callerId: "u-caller", callId: 22, callType: 1, status: 0, imei: "imei-test" });
+    assert.deepEqual(byPath["/api/voicecall/answerack"], { calleeId: "u-callee", callId: 22, status: 0, imei: "imei-test" });
     assert.equal(byPath["/api/voicecall/request"].subCommand, undefined, "no extendData -> no subCommand");
 });
 
@@ -233,80 +181,4 @@ test("feature flag: listener emits call_event only when enabled", () => {
             assert.equal(got[0].isIncoming, true);
         }
     }
-});
-
-test("jsonCpp sorts keys recursively and ends with a newline", () => {
-    assert.equal(jsonCpp({ b: 1, a: { d: 2, c: [{ z: 1, y: 2 }] } }), '{"a":{"c":[{"y":2,"z":1}],"d":2},"b":1}\n');
-    assert.equal(jsonCpp(["1", "2"]), '["1","2"]\n');
-});
-
-test("group call APIs build the expected payloads", async () => {
-    const { api, calls } = makeApi((u) =>
-        u.pathname.endsWith("/group/requestcall")
-            ? { error_code: 0, data: encodeAES(SECRET, JSON.stringify({ error_code: 0, data: { hostCall: 77 } })) }
-            : { error_code: 0, data: encodeAES(SECRET, JSON.stringify({ error_code: 0, data: {} })) },
-    );
-    const r = await api.requestGroupCall("g1", ["u1", "u2", "u1", " "], { callId: 1500000000, groupName: "Team" });
-    assert.equal(r.callId, 1500000000);
-    assert.equal(r.hostCall, 77);
-    const req = calls[0].params;
-    assert.equal(calls[0].url.pathname, "/api/voicecall/group/requestcall");
-    assert.equal(req.partners, '["u1","u2"]\n', "deduplicated, blank dropped");
-    assert.deepEqual(JSON.parse(req.data), {
-        extraData: "",
-        groupAvatar: "",
-        groupId: "g1",
-        groupName: "Team",
-        maxUsers: 8,
-        noiseId: '["u1","u2"]\n',
-    });
-    assert.equal(req.typeRequest, 1);
-
-    await api.sendGroupCallRequest("g1", ["u1", "u2"], {
-        callId: 1500000000,
-        hostCall: 77,
-        session: "S",
-        server: { rtpaddr: "1.1.1.1:3000", rtcpaddr: "1.1.1.1:3000" },
-    });
-    const send = calls[1].params;
-    assert.equal(calls[1].url.pathname, "/api/voicecall/group/request");
-    assert.equal(send.session, "S");
-    assert.equal(send.callType, 0);
-    const outer = JSON.parse(send.data);
-    assert.equal(outer.rtpAddress, "1.1.1.1:3000");
-    assert.deepEqual(JSON.parse(outer.data), {
-        groupAvatar: "",
-        groupName: "",
-        hostCall: 77,
-        maxUsers: 8,
-        noiseId: ["u1", "u2"],
-    });
-
-    await api.answerGroupCall("g1", 1500000000, 77, { session: "S" });
-    await api.declineGroupCall("g1", 1500000000, 77, { session: "S", video: true });
-    await api.ringGroupCall(1500000000, 77, "S");
-    await api.cancelGroupCall("g1", 1500000000, 77);
-    await api.endGroupCall("g1", 1500000000, 77, { duration: 12.4 });
-
-    const [answer, decline, ring, cancel, end] = calls.slice(2).map((c) => [c.url.pathname, c.params]);
-    assert.equal(answer[0], "/api/voicecall/group/answer");
-    assert.equal(answer[1].status, 0);
-    assert.deepEqual(JSON.parse(answer[1].data), { callType: 0, codec: "", extendData: "", groupId: "g1", status: 0 });
-    assert.equal(decline[1].status, 3);
-    assert.equal(JSON.parse(decline[1].data).callType, 1);
-    assert.equal(ring[0], "/api/voicecall/group/ringring");
-    assert.deepEqual(ring[1], {
-        callId: 1500000000,
-        data: '{"callType":1,"extraData":"","status":1}\n',
-        hostCall: 77,
-        session: "S",
-        status: 1,
-    });
-    assert.equal(cancel[0], "/api/voicecall/group/cancel");
-    assert.deepEqual(JSON.parse(cancel[1].data), { callType: 0, duration: 0, extraData: "", groupId: "g1" });
-    assert.equal(end[0], "/api/voicecall/group/endcall");
-    assert.equal(JSON.parse(end[1].data).duration, 12);
-
-    await assert.rejects(api.requestGroupCall("g1", []), /Missing userIds/);
-    await assert.rejects(api.answerGroupCall("g1", 1, 77, {}), /Missing session/);
 });

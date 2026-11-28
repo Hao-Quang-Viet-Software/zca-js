@@ -13,7 +13,8 @@ export type EndReason =
     | "busy"
     | "ring_timeout"
     | "media_error"
-    | "signal_error";
+    | "signal_error"
+    | "video_unsupported"; // video call declined (only 1-1 voice is supported)
 
 export type IncomingCallInfo = {
     callId: string;
@@ -29,6 +30,8 @@ export type CallControllerOptions = {
     createMedia: () => MediaEngine;
     /** decline automatically when nobody answers in time, default 45 s; 0 disables */
     ringTimeoutMs?: number;
+    /** video calls are declined at once unless true (not supported), default false */
+    acceptVideo?: boolean;
     /** allow answering with a silent engine (signaling tests only), default false */
     allowSilentAnswer?: boolean;
     now?: () => number;
@@ -73,6 +76,7 @@ export class CallController extends EventEmitter<CallControllerEvents> {
         this.opts = {
             ringTimeoutMs: 45_000,
             allowSilentAnswer: false,
+            acceptVideo: false,
             now: () => Date.now(),
             ...options,
         };
@@ -172,6 +176,11 @@ export class CallController extends EventEmitter<CallControllerEvents> {
         };
         const call: ActiveCall = { info, negotiation, media: null, ringTimer: null, answered: false };
         this.call = call;
+
+        if (info.video && !this.opts.acceptVideo) {
+            await this.finish("video_unsupported", { sendSignal: true });
+            return true;
+        }
 
         try {
             await this.opts.signaling.ringCall(info.peerId, callId);

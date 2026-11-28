@@ -229,3 +229,12 @@ test("ZrtcMediaEngine is a real (non-silent) engine; prepare needs a media serve
     assert.equal(e.silent, false);
     await assert.rejects(e.prepare({ ...negotiationFromIncoming(incoming()), servers: [] }), /no media server/);
 });
+
+test("video calls are declined at once (only 1-1 voice supported)", async () => {
+    const { ctl, signaling, events } = make();
+    assert.equal(await ctl.handleEvent(incoming({ isVideo: true })), true);
+    assert.equal(signaling.log.length, 1);
+    assert.equal(signaling.log[0][0], "decline", "no ring, straight decline");
+    assert.deepEqual(events, [["ended", "video_unsupported", "1234567890"]]);
+    assert.equal(ctl.state, "idle");
+});
