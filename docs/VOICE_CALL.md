@@ -89,7 +89,7 @@ Nested `data` / `partners` are sent as JsonCpp-style JSON strings (sorted keys, 
 ## Not yet
 
 Group ping/broadcast/state/finish/join (needed only while media runs), hold, audio→video upgrade,
-screen share, call log upload. Media: see `docs/CALL_MEDIA_DESIGN.md`.
+screen share, call log upload. Media: see `docs/CALL_MEDIA_DESIGN.md`. Live test plan: `docs/LIVE_TEST_CHECKLIST.md`.
 
 ## Sources
 

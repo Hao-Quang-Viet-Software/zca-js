@@ -1,7 +1,7 @@
-# Call media: design (skeleton in `packages/call-media`)
+# Call media: design (`packages/call-media`, `packages/sip-bridge`)
 
-Status: **design + offline skeleton.** The real transport (UDP relay, SRTP, Opus) is on hold until
-(a) 1-1 signaling is validated on a Zalo *test* account and (b) the network path for UDP is in place.
+Status: **offline only.** 1-1 audio transport ported and tested against loopback fakes; not yet run
+against a live Zalo relay (needs the signaling PoC on the test account + the UDP path).
 
 ## Pieces
 
@@ -29,7 +29,7 @@ zca-js listener ── call_event ──▶ CallController ──▶ CallSignali
 - `NullMediaEngine` (done): no socket, for signaling tests.
 - `ZrtcMediaEngine` (src/zrtc, offline-tested against a fake relay on 127.0.0.1, not yet against a live relay): 1-1 audio over the ZRTP relay, SRTP, RTP PT 112; P2P off. Ported from zalo-for-linux (BSD-3, see packages/call-media/THIRD_PARTY_NOTICES.md).
 
-## Real engine (to build after the PoC)
+## Real engine (ported from zalo-for-linux, BSD-3)
 
 Port of zalo-for-linux `native/engines/zcall` (BSD-3-Clause, keep its copyright notice):
 - ZRTP relay over **UDP**: InitZRTP (callId, peer uid, sessId) to the relay (port 4200 for 1-1,
@@ -57,19 +57,8 @@ The company proxy has **no UDP** (SOCKS5 CONNECT only). Consequences:
 1. Signaling PoC on a **test** account (needs approval): receive `request` → `ringCall` →
    `declineCall`; then outgoing `requestCall` → `cancelCall`. No media needed.
 2. Network path (B or C).
-3. Port the engine behind `ZrtcMediaEngine`, test against the relay, then the audio bridges.
+3. Run the engine against the live relay (checklist phase B), then the hCall SIP bridge (phase C, separate card for the PBX config).
 
-## NOT verified against live Zalo / the real PBX (check list for the test day)
+## NOT verified live
 
-Signaling: see `examples/call-poc/README.md` (11 items). Media (`packages/call-media`, offline 35/35):
-1. Relay InitZRTP reply layout (result, callId, token, "ip|port") and token use.
-2. Zalo accepts our SRTP (key/salt from sessId) and ReqForward packets; audio heard both ways.
-3. Relay-only audio is stable for the callee (P2P is OFF; the reference notes relay audio may thin out
-   without P2P NAT punching) - biggest risk.
-4. Inbound media type 4 only; RTCP plain on 1-1 (no SRTCP).
-5. NAT / IPv6 / hostname servers (replies matched by IP).
-6. Caller role media (`start(peerRtpAddress)`) - controller only covers the callee side today.
-
-SIP bridge to hCall (`packages/sip-bridge`, offline 30/30; details in its README):
-7. FreeSWITCH answers Opus with our fmtp (else `codec_mismatch`); dialplan snippet NOT applied (separate card).
-8. No DTMF from Zalo (IVR key presses unavailable); no hold/session timer/PRACK.
+See `docs/LIVE_TEST_CHECKLIST.md` (19 points, ordered cheapest → most expensive).
