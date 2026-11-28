@@ -17,5 +17,5 @@ export default defineConfig([
             "no-extra-boolean-cast": "off",
         },
     },
-    globalIgnores(["dist/*", "packages/*/dist/*"]),
+    globalIgnores(["dist/*", "packages/*/dist/*", "examples/call-poc/node_modules/*"]),
 ]);

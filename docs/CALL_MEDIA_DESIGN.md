@@ -58,3 +58,18 @@ The company proxy has **no UDP** (SOCKS5 CONNECT only). Consequences:
    `declineCall`; then outgoing `requestCall` → `cancelCall`. No media needed.
 2. Network path (B or C).
 3. Port the engine behind `ZrtcMediaEngine`, test against the relay, then the audio bridges.
+
+## NOT verified against live Zalo / the real PBX (check list for the test day)
+
+Signaling: see `examples/call-poc/README.md` (11 items). Media (`packages/call-media`, offline 35/35):
+1. Relay InitZRTP reply layout (result, callId, token, "ip|port") and token use.
+2. Zalo accepts our SRTP (key/salt from sessId) and ReqForward packets; audio heard both ways.
+3. Relay-only audio is stable for the callee (P2P is OFF; the reference notes relay audio may thin out
+   without P2P NAT punching) - biggest risk.
+4. Inbound media type 4 only; RTCP plain on 1-1 (no SRTCP).
+5. NAT / IPv6 / hostname servers (replies matched by IP).
+6. Caller role media (`start(peerRtpAddress)`) - controller only covers the callee side today.
+
+SIP bridge to hCall (`packages/sip-bridge`, offline 30/30; details in its README):
+7. FreeSWITCH answers Opus with our fmtp (else `codec_mismatch`); dialplan snippet NOT applied (separate card).
+8. No DTMF from Zalo (IVR key presses unavailable); no hold/session timer/PRACK.

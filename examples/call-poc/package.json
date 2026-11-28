@@ -1,0 +1,11 @@
+{
+    "name": "zca-call-poc",
+    "private": true,
+    "type": "module",
+    "description": "Live signaling PoC for the voice call fork (test account only, see README)",
+    "dependencies": {
+        "https-proxy-agent": "7.0.6",
+        "node-fetch": "2.7.0",
+        "socks-proxy-agent": "8.0.5"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "name": "@hqv/zca-sip-bridge",
+    "version": "0.1.0-dev",
+    "private": true,
+    "description": "Bridge a Zalo 1-1 call into a SIP PBX (FreeSWITCH) as an inbound SIP trunk call: minimal SIP UAC over UDP + plain RTP, Opus passthrough",
+    "license": "MIT",
+    "type": "module",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "scripts": {
+        "build": "../../node_modules/.bin/tsc -p tsconfig.json",
+        "test": "../../node_modules/.bin/tsc -p tsconfig.json && node --test test/*.offline.mjs"
+    }
+}

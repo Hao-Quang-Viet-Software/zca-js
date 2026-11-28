@@ -134,3 +134,8 @@ cookies.json
 credentials.json
 /.dev
 test/**/*.test.*
+
+# call PoC (live test artefacts)
+examples/call-poc/node_modules/
+examples/call-poc/*.jsonl
+examples/call-poc/*.png
