@@ -27,7 +27,7 @@ zca-js listener ── call_event ──▶ CallController ──▶ CallSignali
 - `MediaEngine` interface (done): `prepare(negotiation) → {server, codec, extendData}`, `start()`,
   `sendAudio(opus)`, `onAudio(cb)`, `stop()`, `stats()`.
 - `NullMediaEngine` (done): no socket, for signaling tests.
-- `ZrtcMediaEngine` (placeholder, throws): the real engine.
+- `ZrtcMediaEngine` (src/zrtc, offline-tested against a fake relay on 127.0.0.1, not yet against a live relay): 1-1 audio over the ZRTP relay, SRTP, RTP PT 112; P2P off. Ported from zalo-for-linux (BSD-3, see packages/call-media/THIRD_PARTY_NOTICES.md).
 
 ## Real engine (to build after the PoC)
 

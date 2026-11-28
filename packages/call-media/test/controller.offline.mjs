@@ -224,7 +224,8 @@ test("ring signal failure ends the call", async () => {
     assert.deepEqual(events.at(-1), ["ended", "signal_error", "1234567890"]);
 });
 
-test("ZrtcMediaEngine is a placeholder until the PoC", async () => {
+test("ZrtcMediaEngine is a real (non-silent) engine; prepare needs a media server", async () => {
     const e = new ZrtcMediaEngine();
-    await assert.rejects(e.prepare(), /not implemented yet/);
+    assert.equal(e.silent, false);
+    await assert.rejects(e.prepare({ ...negotiationFromIncoming(incoming()), servers: [] }), /no media server/);
 });

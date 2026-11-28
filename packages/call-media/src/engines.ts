@@ -37,40 +37,5 @@ export class NullMediaEngine implements MediaEngine {
     }
 }
 
-/**
- * Placeholder for the real transport: ZRTP relay over UDP (port 4200 for 1-1), SRTP
- * AES_CM_128_HMAC_SHA1_80 keyed from the session id, Opus 16 kHz / 20 ms, RTP PT 112.
- * Reference implementation to port: zalo-for-linux `native/engines/zcall` (BSD-3-Clause).
- *
- * ON HOLD until (a) 1-1 signaling is validated on a Zalo test account and
- * (b) the UDP path through the company proxy is confirmed (#3810).
- */
-export class ZrtcMediaEngine implements MediaEngine {
-    readonly silent = false;
-
-    private notReady(): never {
-        throw new Error("ZrtcMediaEngine is not implemented yet (waiting for signaling PoC + UDP path)");
-    }
-
-    async prepare(): Promise<PreparedMedia> {
-        return this.notReady();
-    }
-
-    async start(): Promise<void> {
-        this.notReady();
-    }
-
-    sendAudio(): void {
-        this.notReady();
-    }
-
-    onAudio(): void {
-        this.notReady();
-    }
-
-    async stop(): Promise<void> {}
-
-    stats(): MediaStats {
-        return { rxPackets: 0, txPackets: 0, rxBytes: 0, txBytes: 0 };
-    }
-}
+// The real engine (ZRTP relay + SRTP, Opus RTP) lives in ./zrtc/engine.ts.
+export { ZrtcMediaEngine } from "./zrtc/engine.js";

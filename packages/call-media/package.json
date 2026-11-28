@@ -2,7 +2,7 @@
     "name": "@hqv/zca-call-media",
     "version": "0.1.0-dev",
     "private": true,
-    "description": "Call controller + media engine interface for zca-js voice calls (skeleton; media transport not implemented yet)",
+    "description": "Call controller + media engines for zca-js voice calls (ZRTP relay + SRTP 1-1 audio transport, offline-tested)",
     "license": "MIT",
     "type": "module",
     "main": "dist/index.js",
