@@ -8,13 +8,14 @@ Account: the "Ẩn danh" test account (demo.hqv.biz). Peer: the account anh Quy�
 ```sh
 npm ci                  # in this folder (proxy agents + node-fetch)
 (cd ../.. && npx tsc)   # build the fork
-POC_SECRET_FILE=/path/from/hcc-secret POC_PEER_PHONE=09xxxxxxxx node poc.mjs incoming   # or outgoing / both
+POC_SECRET_FILE=/path/from/hcc-secret POC_PEER_PHONE=09xxxxxxxx POC_CONFIRM_FILE=/path/not-existing-yet node poc.mjs incoming   # or outgoing / both
 ```
 
 Secret file (sent with `hcc file send --secret`, never pasted anywhere):
 `PROXY_URL=socks5h://user:pass@host:port` (or `http://...`) and `EXPECTED_IP=<proxy egress IP>`.
 
 What it does: egress check through the proxy → stop on mismatch/proxy error → QR login (opens `poc-qr.png`)
+→ masked account name printed, waits ≤ 5 min for `yes` in `POC_CONFIRM_FILE` (else logout + stop)
 → listener with `enableVoiceCall` → **incoming**: wait 3 min for a call from the peer, `ringCall`,
 5 s, `declineCall` → **outgoing**: `requestCall`, `sendCallRequest` with the relay from the response,
 ring ~15 s, `cancelCall` → `logout`. Max 3 attempts (cap 5), ≥ 60 s apart; any Zalo error or socket

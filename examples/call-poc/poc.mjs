@@ -7,14 +7,17 @@
 //  3. only the peer named by POC_PEER_UID / POC_PEER_PHONE is called or answered
 //  4. at most POC_MAX_CALLS (default 3, hard cap 5) call attempts, >= 60 s apart
 //  5. any Zalo error / warning / captcha / socket close => stop at once
+//  6. after login the masked account name is printed and the run waits for an operator confirmation
+//     (POC_CONFIRM_FILE containing "yes"); "no" / anything else / 5 min => logout + stop, no lookup, no listener
 //
 // Usage (secrets come from a file sent with `hcc file send --secret`, never from the command line):
 //   POC_SECRET_FILE=/path/proxy.env node poc.mjs [incoming|outgoing|both]
 // proxy.env: PROXY_URL=socks5h://user:pass@host:port (or http://...)  EXPECTED_IP=1.2.3.4
-// Other env: POC_PEER_UID or POC_PEER_PHONE (required), POC_MAX_CALLS, POC_LOG (redacted JSONL), POC_QR (png path)
+// Other env: POC_PEER_UID or POC_PEER_PHONE (required), POC_MAX_CALLS, POC_LOG (redacted JSONL), POC_QR (png path),
+//   POC_CONFIRM_FILE (required; must NOT exist at start)
 
 import { createHash } from "node:crypto";
-import { readFileSync, appendFileSync, writeFileSync } from "node:fs";
+import { readFileSync, appendFileSync, writeFileSync, existsSync } from "node:fs";
 import net from "node:net";
 import { execFile } from "node:child_process";
 import fetch from "node-fetch";
@@ -28,6 +31,8 @@ const GAP_MS = 60_000;
 const RUN_LIMIT_MS = 20 * 60_000;
 const LOG = process.env.POC_LOG ?? `./poc-${Date.now()}.jsonl`;
 const QR = process.env.POC_QR ?? "./poc-qr.png";
+const CONFIRM_FILE = process.env.POC_CONFIRM_FILE;
+const CONFIRM_MS = 5 * 60_000;
 const OPUS_CODEC = '[{"dynamicFptime":0,"frmPtime":20,"name":"opus/16000/1","payload":112}]\n';
 
 // ---------- redacted logging ----------
@@ -54,6 +59,32 @@ function log(kind, data = {}) {
     const line = JSON.stringify({ t: new Date().toISOString(), kind, ...data });
     appendFileSync(LOG, line + "\n");
     console.log(line);
+}
+// keeps the first letter of each word: "Ẩn Danh" -> "Ẩ* D***"
+function maskName(name) {
+    return String(name ?? "")
+        .normalize("NFC")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => [...w].map((c, i) => (i === 0 ? c : "*")).join(""))
+        .join(" ");
+}
+// "yes" only when the file says exactly yes; a missing/empty file keeps waiting until the deadline
+async function waitConfirm(file, ms, poll = 500) {
+    const deadline = Date.now() + ms;
+    while (Date.now() < deadline) {
+        let v = "";
+        try {
+            v = readFileSync(file, "utf8").trim().toLowerCase();
+        } catch {
+            /* not there yet */
+        }
+        if (v === "yes") return "yes";
+        if (v) return "no";
+        await new Promise((r) => setTimeout(r, poll));
+    }
+    return "timeout";
 }
 function stop(reason, code = 1) {
     log("stop", { reason });
@@ -137,6 +168,8 @@ async function guarded(name, fn) {
 async function main() {
     setTimeout(() => stop("run time limit"), RUN_LIMIT_MS).unref();
     if (!process.env.POC_PEER_UID && !process.env.POC_PEER_PHONE) stop("POC_PEER_UID or POC_PEER_PHONE required");
+    if (!CONFIRM_FILE) stop("POC_CONFIRM_FILE required");
+    if (existsSync(CONFIRM_FILE)) stop("POC_CONFIRM_FILE already exists (stale confirmation)");
     await checkEgress();
 
     const zalo = new Zalo({
@@ -148,6 +181,7 @@ async function main() {
         polyfill: proxiedFetch,
     });
 
+    let maskedName = "";
     const api = await zalo.loginQR(
         { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
         (event) => {
@@ -160,12 +194,22 @@ async function main() {
             } else if (event.type === LoginQRCallbackEventType.QRCodeDeclined) {
                 stop("QR declined on phone");
             } else if (event.type === LoginQRCallbackEventType.QRCodeScanned) {
-                log("qr_scanned");
+                maskedName = maskName(event.data.display_name);
+                log("qr_scanned", { account: maskedName });
             }
             // GotLoginInfo: credentials stay inside zca-js (RAM), nothing logged or saved
         },
     ).catch((e) => stop("login failed: " + String(e?.message ?? e).slice(0, 120)));
-    log("logged_in", { uid: h(api.getOwnId()) });
+    log("logged_in", { uid: h(api.getOwnId()), account: maskedName });
+
+    // the right account? nothing is looked up and no listener runs before the operator says yes
+    log("confirm_wait", { account: maskedName, hint: "operator: write yes / no to POC_CONFIRM_FILE (5 min)" });
+    const answer = maskedName ? await waitConfirm(CONFIRM_FILE, CONFIRM_MS) : "no name from Zalo";
+    log("confirm", { answer });
+    if (answer !== "yes") {
+        await guarded("logout", () => api.logout());
+        stop("account not confirmed: " + answer);
+    }
 
     let peerId = process.env.POC_PEER_UID;
     if (!peerId) {
